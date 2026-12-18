@@ -162,13 +162,16 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
            player.pause();
        }
 
-        private void translateWithAi(String path) {
-        Toast.makeText(requireActivity(), "正在 AI 翻译字幕…", Toast.LENGTH_SHORT).show();
-        AiSubtitle.translate(requireActivity(), new File(path), (result, error) -> {
-            requireActivity().runOnUiThread(() -> {
+    private void translateWithAi(String path) {
+        Activity activity = getActivity();
+        if (activity == null || activity.isFinishing() || path == null || path.isEmpty()) return;
+        Toast.makeText(activity, "正在 AI 翻译字幕…", Toast.LENGTH_SHORT).show();
+        AiSubtitle.translate(activity, new File(path), (result, error) -> {
+            activity.runOnUiThread(() -> {
+                if (activity.isFinishing()) return;
                 if (error != null || result == null) {
                     String message = error == null ? "翻译失败" : error.getMessage();
-                    Toast.makeText(requireActivity(), "AI 翻译失败: " + message, Toast.LENGTH_LONG).show();
+                    Toast.makeText(activity, "AI 翻译失败: " + message, Toast.LENGTH_LONG).show();
                     return;
                 }
                 player.setSub(Sub.from(result.getAbsolutePath()));

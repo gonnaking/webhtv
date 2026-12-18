@@ -34,16 +34,13 @@ public final class AiSubtitleDialog {
                     Toast.makeText(activity, "AI 字幕设置已保存", Toast.LENGTH_SHORT).show();
                 })
                 .setPositiveButton("选择字幕并翻译", (dialog, which) -> {
-                    if (!saveConfig(activity, binding)) {
-                        Toast.makeText(activity, "请先填写 API Key", Toast.LENGTH_SHORT).show();
-                        return;
-                    }
+                    saveConfig(activity, binding);
                     if (onConfigured != null) onConfigured.run();
                 })
                 .show();
     }
 
-    private static boolean saveConfig(Activity activity, DialogAiSubtitleBinding binding) {
+    private static void saveConfig(Activity activity, DialogAiSubtitleBinding binding) {
         String base = binding.baseUrl.getText().toString().trim();
         String key = binding.apiKey.getText().toString().trim();
         String model = binding.model.getText().toString().trim();
@@ -52,6 +49,5 @@ public final class AiSubtitleDialog {
         if (TextUtils.isEmpty(model)) model = "gpt-4o-mini";
         if (TextUtils.isEmpty(target)) target = "Simplified Chinese";
         AiSubtitle.save(activity, base, key, model, target);
-        return !TextUtils.isEmpty(key);
     }
 }
