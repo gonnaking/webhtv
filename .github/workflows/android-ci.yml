@@ -37,7 +37,7 @@ jobs:
         run: bash scripts/verify_mpv_native_assets.sh --require-elf
 
       - name: Compile app sources and link resources
-        run: ./gradlew :app:compileMobileArm64_v8aDebugJavaWithJavac :app:processMobileArm64_v8aDebugResources --no-daemon --stacktrace
+        run: bash ./gradlew :app:compileMobileArm64_v8aDebugJavaWithJavac :app:processMobileArm64_v8aDebugResources --no-daemon --stacktrace
 
       - name: Assemble debug APK (mobile arm64)
-        run: ./gradlew :app:assembleMobileArm64_v8aDebug --no-daemon --stacktrace
+        run: bash ./gradlew :app:assembleMobileArm64_v8aDebug --no-daemon --stacktrace
