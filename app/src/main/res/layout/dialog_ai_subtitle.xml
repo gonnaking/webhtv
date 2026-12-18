@@ -7,18 +7,26 @@
     android:paddingEnd="24dp">
 
     <EditText
-        android:id="@+id/query"
+        android:id="@+id/baseUrl"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="Media title"
-        android:inputType="textCapSentences"
+        android:hint="API Base URL (e.g. https://api.openai.com/v1)"
+        android:inputType="textUri"
         android:maxLines="1" />
 
     <EditText
-        android:id="@+id/language"
+        android:id="@+id/model"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="Language code (ISO 639-1 or OpenSubtitles code, e.g. zh-cn)"
+        android:hint="Model (e.g. gpt-4o-mini)"
+        android:inputType="text"
+        android:maxLines="1" />
+
+    <EditText
+        android:id="@+id/targetLang"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Target language (e.g. Simplified Chinese)"
         android:inputType="text"
         android:maxLines="1" />
 
@@ -26,7 +34,7 @@
         android:id="@+id/apiKey"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="OpenSubtitles API key (optional)"
+        android:hint="API Key"
         android:inputType="textPassword"
         android:maxLines="1" />
 </LinearLayout>

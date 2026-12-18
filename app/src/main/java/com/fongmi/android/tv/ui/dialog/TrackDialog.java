@@ -1,6 +1,8 @@
 package com.fongmi.android.tv.ui.dialog;
 
 import android.app.Activity;
+import android.widget.Toast;
+import java.io.File;
 import android.content.Intent;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -29,6 +31,7 @@ import com.fongmi.android.tv.bean.Track;
 import com.fongmi.android.tv.databinding.DialogTrackBinding;
 import com.fongmi.android.tv.player.PlayerHelper;
 import com.fongmi.android.tv.player.PlayerManager;
+import com.fongmi.android.tv.subtitle.AiSubtitle;
 import com.fongmi.android.tv.ui.adapter.TrackAdapter;
 import com.fongmi.android.tv.ui.custom.SpaceItemDecoration;
 import com.fongmi.android.tv.utils.FileChooser;
@@ -46,6 +49,7 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
     private DialogTrackBinding binding;
     private PlayerManager player;
     private boolean secondarySubtitle;
+    private boolean aiTranslateMode;
     private int type;
 
     public static TrackDialog create() {
@@ -139,9 +143,16 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
 
        private void onChoose(View view) {
            new AlertDialog.Builder(requireActivity())
-                   .setItems(new CharSequence[]{"Choose local subtitle", "Search online"}, (dialog, which) -> {
-                       if (which == 0) chooseLocalSubtitle();
-                       else searchSubtitle();
+                    .setItems(new CharSequence[]{"Choose local subtitle", "AI 翻译字幕"}, (dialog, which) -> {
+                        if (which == 0) {
+                            aiTranslateMode = false;
+                            chooseLocalSubtitle();
+                        } else {
+                            AiSubtitleDialog.show(requireActivity(), () -> {
+                                aiTranslateMode = true;
+                                chooseLocalSubtitle();
+                            });
+                        }
                    })
                    .show();
        }
@@ -151,13 +162,20 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
            player.pause();
        }
 
-       private void searchSubtitle() {
-           CharSequence title = player.getMetadata() == null || player.getMetadata().title == null
-                   ? "" : player.getMetadata().title;
-           SubtitleSearchDialog.show(requireActivity(), title.toString(), (file, error) -> {
-               if (file != null) player.setSub(Sub.from(file.getAbsolutePath()));
-           });
-       }
+        private void translateWithAi(String path) {
+        Toast.makeText(requireActivity(), "正在 AI 翻译字幕…", Toast.LENGTH_SHORT).show();
+        AiSubtitle.translate(requireActivity(), new File(path), (result, error) -> {
+            requireActivity().runOnUiThread(() -> {
+                if (error != null || result == null) {
+                    String message = error == null ? "翻译失败" : error.getMessage();
+                    Toast.makeText(requireActivity(), "AI 翻译失败: " + message, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                player.setSub(Sub.from(result.getAbsolutePath()));
+                dismiss();
+            });
+        });
+    }
 
        private void onSubtitle(View view) {
         Listener listener = (Listener) requireActivity();
@@ -226,8 +244,14 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
 
     private final ActivityResultLauncher<Intent> launcher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
         if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null || result.getData().getData() == null) return;
-        player.setSub(Sub.from(FileChooser.getPathFromUri(result.getData().getData())));
-        dismiss();
+        String path = FileChooser.getPathFromUri(result.getData().getData());
+        if (aiTranslateMode) {
+            aiTranslateMode = false;
+            translateWithAi(path);
+        } else {
+            player.setSub(Sub.from(path));
+            dismiss();
+        }
     });
 
     public interface Listener {
