@@ -181,7 +181,7 @@ public final class AiSubtitle {
             StringBuilder joined = new StringBuilder();
             for (JsonElement item : content.getAsJsonArray()) {
                 if (item.isJsonPrimitive()) joined.append(item.getAsString());
-                else if (item.isJsonObject() && item.has("text")) joined.append(item.get("text").getAsString());
+                else if (item.isJsonObject() && item.getAsJsonObject().has("text")) joined.append(item.getAsJsonObject().get("text").getAsString());
             }
             value = joined.toString();
         } else {
