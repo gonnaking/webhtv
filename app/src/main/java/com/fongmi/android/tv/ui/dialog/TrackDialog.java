@@ -11,6 +11,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.media3.common.C;
@@ -136,12 +137,29 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
         OffsetDialog.create().player(player).type(type).show(requireActivity());
     }
 
-    private void onChoose(View view) {
-        FileChooser.from(launcher).show(new String[]{MimeTypes.APPLICATION_SUBRIP, MimeTypes.TEXT_SSA, MimeTypes.TEXT_VTT, MimeTypes.APPLICATION_TTML, "audio/*", "text/*", "application/octet-stream"});
-        player.pause();
-    }
+       private void onChoose(View view) {
+           new AlertDialog.Builder(requireActivity())
+                   .setItems(new CharSequence[]{"Choose local subtitle", "Search online"}, (dialog, which) -> {
+                       if (which == 0) chooseLocalSubtitle();
+                       else searchSubtitle();
+                   })
+                   .show();
+       }
 
-    private void onSubtitle(View view) {
+       private void chooseLocalSubtitle() {
+           FileChooser.from(launcher).show(new String[]{MimeTypes.APPLICATION_SUBRIP, MimeTypes.TEXT_SSA, MimeTypes.TEXT_VTT, MimeTypes.APPLICATION_TTML, "audio/*", "text/*", "application/octet-stream"});
+           player.pause();
+       }
+
+       private void searchSubtitle() {
+           CharSequence title = player.getMetadata() == null || player.getMetadata().title == null
+                   ? "" : player.getMetadata().title;
+           SubtitleSearchDialog.show(requireActivity(), title.toString(), (file, error) -> {
+               if (file != null) player.setSub(Sub.from(file.getAbsolutePath()));
+           });
+       }
+
+       private void onSubtitle(View view) {
         Listener listener = (Listener) requireActivity();
         App.post(listener::onSubtitleClick, 100);
         dismiss();

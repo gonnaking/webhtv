@@ -90,7 +90,7 @@ public class FileUtil {
     private static final Set<String> SAFE_CACHE_DIRS = new LinkedHashSet<>(Arrays.asList(
             "exo", "mpv_hls", "mpv-demuxer-cache", "mpv_lut_shaders", "fontconfig",
             "image_manager_disk_cache", "epg", "lyrics", "karaoke_tracks",
-            "webhome_ext", "webhome_raw", "jpa", "thunder", "login-state-learning"
+            "webhome_ext", "webhome_raw", "jpa", "thunder", "login-state-learning", "subtitles"
     ));
     private static final Set<String> PLAYBACK_CACHE_DIRS = Set.of("exo", "mpv_hls", "mpv-demuxer-cache");
     private static final Set<String> PLUGIN_CACHE_DIRS = Set.of("jar", "js", "py");
