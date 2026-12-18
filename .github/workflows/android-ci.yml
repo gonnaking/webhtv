@@ -46,3 +46,11 @@ jobs:
 
       - name: Assemble debug APK (mobile arm64)
         run: bash ./gradlew :app:assembleMobileArm64_v8aDebug --no-daemon --stacktrace
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: webhtv-subtitle-search-debug
+          path: app/build/outputs/apk/mobileArm64_v8a/debug/*.apk
+          if-no-files-found: error
+          retention-days: 30
