@@ -340,7 +340,9 @@ public final class AiSubtitle {
     }
 
     private static void writeAll(File file, String value) throws Exception {
-        try (FileOutputStream output = new FileOutputStream(file)) output.write(value.getBytes(StandardCharsets.UTF_8));
+        try (FileOutputStream output = new FileOutputStream(file)) {
+ output.write(value.getBytes(StandardCharsets.UTF_8));
+}
     }
 
     private static String safeName(String value) {
