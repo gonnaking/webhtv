@@ -9,7 +9,7 @@ import androidx.appcompat.app.AlertDialog;
 import com.fongmi.android.tv.databinding.DialogAiSubtitleBinding;
 import com.fongmi.android.tv.subtitle.AiSubtitle;
 
-/** Configures an OpenAI-compatible translation endpoint for AI subtitles. */
+/** Configures the Magpie/OpenAI-compatible translation endpoint. */
 public final class AiSubtitleDialog {
 
     private AiSubtitleDialog() {
@@ -23,10 +23,15 @@ public final class AiSubtitleDialog {
         binding.model.setText(AiSubtitle.model(activity));
         binding.targetLang.setText(AiSubtitle.targetLang(activity));
         binding.apiKey.setText(AiSubtitle.apiKey(activity));
+        binding.useMagpie.setOnClickListener(view -> {
+            binding.baseUrl.setText(AiSubtitle.magpieBaseUrl());
+            binding.model.setText(AiSubtitle.magpieModel());
+            Toast.makeText(activity, "已选择主服务器 Magpie", Toast.LENGTH_SHORT).show();
+        });
 
         new AlertDialog.Builder(activity)
                 .setTitle("AI 字幕翻译")
-                .setMessage("选择外文字幕文件后，将用 OpenAI 兼容接口翻译成目标语言并作为新字幕加载。")
+                .setMessage("默认使用主服务器 Magpie。输入 Gateway API Key 后，选择外文字幕文件翻译成目标语言。")
                 .setView(binding.getRoot())
                 .setNegativeButton(android.R.string.cancel, null)
                 .setNeutralButton("仅保存设置", (dialog, which) -> {

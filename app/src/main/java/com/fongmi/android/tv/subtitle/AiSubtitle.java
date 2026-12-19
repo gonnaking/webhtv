@@ -31,8 +31,10 @@ import java.util.concurrent.Executors;
 public final class AiSubtitle {
 
     private static final String PREFS = "ai_subtitle";
-    private static final String DEFAULT_BASE_URL = "https://api.openai.com/v1";
-    private static final String DEFAULT_MODEL = "gpt-4o-mini";
+    private static final String DEFAULT_BASE_URL = "https://magpie.kingwangziyong.eu.org/v1";
+    private static final String DEFAULT_MODEL = "group/smart-split";
+    private static final String MAGPIE_BASE_URL = "https://magpie.kingwangziyong.eu.org/v1";
+    private static final String MAGPIE_MODEL = "group/smart-split";
     private static final String DEFAULT_TARGET = "Simplified Chinese";
     private static final int MAX_FILE_BYTES = 8 * 1024 * 1024;
     private static final int MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
@@ -49,6 +51,14 @@ public final class AiSubtitle {
 
     public static String apiKey(Context context) {
         return prefs(context).getString("api_key", "").trim();
+    }
+
+    public static String magpieBaseUrl() {
+        return MAGPIE_BASE_URL;
+    }
+
+    public static String magpieModel() {
+        return MAGPIE_MODEL;
     }
 
     public static String model(Context context) {
@@ -154,7 +164,7 @@ public final class AiSubtitle {
         JsonObject body = new JsonObject();
         body.addProperty("model", model);
         body.addProperty("temperature", 0.1);
-        body.addProperty("stream", false);
+        body.addProperty("stream", true);
         JsonArray messages = new JsonArray();
         JsonObject system = new JsonObject();
         system.addProperty("role", "system");
@@ -176,7 +186,7 @@ public final class AiSubtitle {
             connection.setReadTimeout(90000);
             connection.setRequestMethod("POST");
             connection.setDoOutput(true);
-            connection.setRequestProperty("Accept", "application/json");
+            connection.setRequestProperty("Accept", "text/event-stream");
             connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
             connection.setRequestProperty("User-Agent", "WebHTV AI Subtitle");
             if (!TextUtils.isEmpty(key)) connection.setRequestProperty("Authorization", "Bearer " + key);
@@ -187,7 +197,7 @@ public final class AiSubtitle {
             int status = connection.getResponseCode();
             String response = readLimited(status >= 200 && status < 300 ? connection.getInputStream() : connection.getErrorStream());
             if (status < 200 || status >= 300) throw new IllegalStateException("翻译接口错误 (HTTP " + status + "): " + errorMessage(response));
-            JsonObject root = JsonParser.parseString(response).getAsJsonObject();
+            JsonObject root = JsonParser.parseString(readStreamContent(response)).getAsJsonObject();
             JsonArray choices = root.getAsJsonArray("choices");
             if (choices == null || choices.size() == 0) throw new IllegalStateException("翻译接口未返回 choices");
             JsonObject choice = choices.get(0).getAsJsonObject();
@@ -199,6 +209,49 @@ public final class AiSubtitle {
         } finally {
             connection.disconnect();
         }
+    }
+
+    private static String readStreamContent(String response) {
+        if (response == null || response.trim().isEmpty()) return response;
+        if (!response.contains("data:")) return response;
+        StringBuilder content = new StringBuilder();
+        for (String line : response.split("\\r?\\n")) {
+            line = line.trim();
+            if (!line.startsWith("data:")) continue;
+            String data = line.substring(5).trim();
+            if ("[DONE]".equals(data)) break;
+            try {
+                JsonObject event = JsonParser.parseString(data).getAsJsonObject();
+                JsonElement error = event.get("error");
+                if (error != null && error.isJsonObject() && error.getAsJsonObject().has("message")) {
+                    throw new IllegalStateException(error.getAsJsonObject().get("message").getAsString());
+                }
+                JsonArray choices = event.getAsJsonArray("choices");
+                if (choices == null || choices.size() == 0) continue;
+                JsonObject choice = choices.get(0).getAsJsonObject();
+                JsonElement delta = choice.get("delta");
+                JsonElement part = delta != null && delta.isJsonObject() ? delta.getAsJsonObject().get("content") : null;
+                if (part == null || part.isJsonNull()) {
+                    JsonElement message = choice.get("message");
+                    part = message != null && message.isJsonObject() ? message.getAsJsonObject().get("content") : null;
+                }
+                if (part != null && !part.isJsonNull()) content.append(part.getAsString());
+            } catch (IllegalStateException error) {
+                throw error;
+            } catch (Exception ignored) {
+                // Ignore keep-alive or provider-specific SSE events.
+            }
+        }
+        if (content.length() == 0) throw new IllegalStateException("翻译接口未返回内容");
+        JsonObject result = new JsonObject();
+        JsonArray choices = new JsonArray();
+        JsonObject choice = new JsonObject();
+        JsonObject message = new JsonObject();
+        message.addProperty("content", content.toString());
+        choice.add("message", message);
+        choices.add(choice);
+        result.add("choices", choices);
+        return result.toString();
     }
 
     static List<String> parseTranslations(JsonElement content, int expected) {

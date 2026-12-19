@@ -10,15 +10,21 @@
         android:id="@+id/baseUrl"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="API Base URL (e.g. https://api.openai.com/v1)"
+        android:hint="API Base URL，例如 https://magpie.kingwangziyong.eu.org/v1"
         android:inputType="textUri"
         android:maxLines="1" />
+
+    <Button
+        android:id="@+id/useMagpie"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="使用主服务器 Magpie" />
 
     <EditText
         android:id="@+id/model"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="Model (e.g. gpt-4o-mini)"
+        android:hint="模型，例如 group/smart-split"
         android:inputType="text"
         android:maxLines="1" />
 
@@ -34,7 +40,7 @@
         android:id="@+id/apiKey"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="API Key"
+        android:hint="Magpie Gateway API Key"
         android:inputType="textPassword"
         android:maxLines="1" />
 </LinearLayout>
