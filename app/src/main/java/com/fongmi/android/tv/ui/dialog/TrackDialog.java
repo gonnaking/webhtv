@@ -76,10 +76,10 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
         show(activity.getSupportFragmentManager(), null);
     }
 
-    privatebooleanhasChoose(){
-     //Importing an external subtitle belongs in the subtitle track panel too.
-     //The old type check hid the translation entry exactly where users look for it.
-     return !secondarySubtitle&&player.isVod();
+    private boolean hasChoose() {
+     // Importing an external subtitle belongs in the subtitle track panel too.
+     // The old type check hid the translation entry exactly where users look for it.
+     return !secondarySubtitle && player.isVod();
     }
 
     private boolean hasText() {
