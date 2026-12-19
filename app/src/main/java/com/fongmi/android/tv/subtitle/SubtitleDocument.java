@@ -22,9 +22,9 @@ public final class SubtitleDocument {
     public static SubtitleDocument parse(String input) {
         String text = normalize(input);
         if (text.indexOf("[Events]") >= 0 || containsAssDialogue(text)) return parseAss(text);
-        if (text.indexOf("<tt") >= 0 || text.indexOf("<p ") >= 0) {
-            SubtitleDocument ttml = parseTtml(text);
-            if (!ttml.cues.isEmpty()) return ttml;
+        if (TTML_CUE.matcher(text).find()) {
+         SubtitleDocument ttml = parseTtml(text);
+         if (!ttml.cues.isEmpty()) return ttml;
         }
         return parseSrtOrVtt(text);
     }
@@ -68,16 +68,25 @@ public final class SubtitleDocument {
             i++;
             StringBuilder body = new StringBuilder();
             while (i < lines.length && !lines[i].trim().isEmpty()) {
-                if (body.length() > 0) body.append('\n');
-                body.append(cleanText(lines[i]));
-                i++;
+             if (body.length() > 0 && (parseTimeLine(lines[i].trim()) != null
+                     || (isCueIndex(lines[i]) && i + 1 < lines.length && lines[i + 1].contains("-->")))) break;
+             if (body.length() > 0) body.append('\n');
+             body.append(cleanText(lines[i]));
+             i++;
             }
             if (body.length() > 0) cues.add(new Cue(time[0], time[1], body.toString()));
         }
         return new SubtitleDocument(cues);
     }
 
-    private static SubtitleDocument parseAss(String text) {
+    private static boolean isCueIndex(String value) {
+ String text = value == null ? "" : value.trim();
+ if (text.isEmpty()) return false;
+ for (int i = 0; i < text.length(); i++) if (!Character.isDigit(text.charAt(i))) return false;
+ return true;
+}
+
+private static SubtitleDocument parseAss(String text) {
         List<Cue> cues = new ArrayList<>();
         String[] lines = text.split("\\n", -1);
         int textColumn = -1;
@@ -150,7 +159,7 @@ public final class SubtitleDocument {
                 return s;
             }
         }
-        if (s.matches("\\d:\\d{2}:\\d{2}\\.\\d+")) s = "0" + s;
+        if (s.matches("\\d{1,2}:\\d{2}\\.\\d{1,3}")) s = "00:" + s;
         if (s.matches("\\d{1,2}:\\d{2}:\\d{2}\\.\\d{1,3}")) {
             int dot = s.lastIndexOf('.');
             String fraction = (s.substring(dot + 1) + "000").substring(0, 3);
@@ -194,6 +203,7 @@ public final class SubtitleDocument {
         if (s.endsWith("s") && s.indexOf(':') < 0) return Math.round(Double.parseDouble(s.substring(0, s.length() - 1)) * 1000);
         String[] p = s.replace(',', '.').split(":");
         if (p.length == 3) return (Long.parseLong(p[0]) * 3600 + Long.parseLong(p[1]) * 60) * 1000 + Math.round(Double.parseDouble(p[2]) * 1000);
+if (p.length == 2) return Long.parseLong(p[0]) * 60 * 1000 + Math.round(Double.parseDouble(p[1]) * 1000);
         return Math.round(Double.parseDouble(s) * 1000);
     }
 
@@ -207,8 +217,8 @@ public final class SubtitleDocument {
     }
 
     private static String attribute(String attrs, String name) {
-        Matcher m = Pattern.compile("(?:^|\\s)" + name + "\\s*=\\s*[\\\"]([^\\\"]+)[\\\"]", Pattern.CASE_INSENSITIVE).matcher(attrs);
-        return m.find() ? m.group(1) : null;
+        Matcher m = Pattern.compile("(?:^|\\s)" + name + "\\s*=\\s*(['\\\"])(.*?)\\1", Pattern.CASE_INSENSITIVE).matcher(attrs);
+        return m.find() ? m.group(2) : null;
     }
 
     private static String cleanText(String text) {
